@@ -1,67 +1,742 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Gift Card - Gastronomia di Como</title>
-    <style>
-        body {
-            margin: 0;
-            font-family: Arial, sans-serif;
-            background: #f5f2eb;
-            color: #292929;
-        }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gift Card | Gastronomia di Como</title>
 
-        header {
-            background: #252525;
-            color: white;
-            text-align: center;
-            padding: 35px 15px;
-        }
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 
-        header h1 {
-            font-family: Georgia, serif;
-            font-weight: normal;
-            letter-spacing: 2px;
-        }
+<style>
+:root {
+    --dark:#252525;
+    --cream:#f5f2eb;
+    --white:#ffffff;
+    --gold:#a88b5b;
+    --muted:#888;
+    --green:#477b59;
+    --red:#b34c43;
+}
 
-        main {
-            max-width: 600px;
-            margin: 60px auto;
-            padding: 30px;
-            text-align: center;
-            background: white;
-            border-radius: 12px;
-        }
+* {box-sizing:border-box}
 
-        h2 {
-            font-family: Georgia, serif;
-            font-weight: normal;
-        }
+body {
+    margin:0;
+    font-family:Arial,sans-serif;
+    background:var(--cream);
+    color:var(--dark);
+}
 
-        footer {
-            text-align: center;
-            padding: 30px;
-            color: #777;
-        }
-    </style>
+header {
+    background:var(--dark);
+    color:white;
+    padding:25px;
+    text-align:center;
+}
+
+header h1 {
+    font-family:Georgia,serif;
+    font-weight:normal;
+    letter-spacing:3px;
+    margin:5px;
+}
+
+header p {
+    color:#d5c5a5;
+    font-size:12px;
+    letter-spacing:2px;
+}
+
+.container {
+    max-width:1100px;
+    margin:35px auto;
+    padding:15px;
+}
+
+.panel {
+    background:white;
+    border-radius:12px;
+    padding:25px;
+    margin-bottom:22px;
+    box-shadow:0 3px 15px #0000000a;
+}
+
+h2 {
+    font-family:Georgia,serif;
+    font-weight:normal;
+}
+
+input,select,button {
+    width:100%;
+    padding:13px;
+    margin:7px 0;
+    border:1px solid #ddd;
+    border-radius:6px;
+    font-size:15px;
+}
+
+button {
+    background:var(--dark);
+    color:white;
+    cursor:pointer;
+    border:none;
+}
+
+button:hover {opacity:.85}
+
+.secondary {
+    background:var(--gold);
+}
+
+.danger {
+    background:var(--red);
+}
+
+.grid {
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(210px,1fr));
+    gap:15px;
+}
+
+.stat {
+    background:var(--cream);
+    padding:20px;
+    border-radius:8px;
+}
+
+.stat small {
+    color:var(--muted);
+}
+
+.stat strong {
+    display:block;
+    font-size:27px;
+    margin-top:10px;
+}
+
+table {
+    width:100%;
+    border-collapse:collapse;
+    margin-top:15px;
+}
+
+th,td {
+    padding:12px;
+    border-bottom:1px solid #eee;
+    text-align:left;
+}
+
+th {font-size:13px;color:var(--muted)}
+
+.actions {
+    display:flex;
+    gap:5px;
+}
+
+.actions button {
+    padding:8px;
+    font-size:12px;
+}
+
+.hidden {display:none!important}
+
+#login {
+    max-width:420px;
+    margin:70px auto;
+}
+
+#qr {
+    display:flex;
+    justify-content:center;
+    padding:20px;
+}
+
+.balance {
+    font-size:48px;
+    color:var(--gold);
+    font-family:Georgia,serif;
+    margin:20px;
+}
+
+.center {text-align:center}
+
+.movement {
+    display:flex;
+    justify-content:space-between;
+    padding:14px 5px;
+    border-bottom:1px solid #eee;
+    gap:10px;
+}
+
+.positive {color:var(--green)}
+.negative {color:var(--red)}
+
+footer {
+    text-align:center;
+    padding:30px;
+    color:var(--muted);
+    font-size:12px;
+}
+
+@media(max-width:600px) {
+    table {font-size:12px}
+    th,td {padding:8px}
+    .balance {font-size:38px}
+}
+</style>
 </head>
+
 <body>
 
 <header>
     <h1>GASTRONOMIA DI COMO</h1>
-    <p>Un regalo da assaporare</p>
+    <p>GIFT CARD MANAGEMENT</p>
 </header>
 
-<main>
-    <h2>Gift Card</h2>
-    <p>Benvenuto nel servizio Gift Card.</p>
-    <p>Presto potrai consultare qui il tuo credito residuo.</p>
-</main>
+<!-- PAGINA CLIENTE -->
+
+<div id="customer" class="container hidden">
+    <div class="panel center">
+        <h2>La tua Gift Card</h2>
+        <p id="customerCode"></p>
+        <p id="customerOwner"></p>
+
+        <small>CREDITO DISPONIBILE</small>
+        <div class="balance" id="customerBalance">€ 0,00</div>
+
+        <p>Credito aggiornato</p>
+    </div>
+
+    <div class="panel">
+        <h2>Storico transazioni</h2>
+        <div id="customerHistory"></div>
+    </div>
+</div>
+
+<!-- LOGIN -->
+
+<div id="login" class="panel hidden">
+    <h2 class="center">Area amministratore</h2>
+
+    <form id="loginForm">
+        <input type="email" id="email"
+            placeholder="Email amministratore" required>
+
+        <input type="password" id="password"
+            placeholder="Password" required>
+
+        <button type="submit">ACCEDI</button>
+    </form>
+
+    <p id="loginMessage" class="center"></p>
+</div>
+
+<!-- DASHBOARD -->
+
+<div id="dashboard" class="container hidden">
+
+    <div class="grid">
+
+        <div class="stat">
+            <small>Gift Card create</small>
+            <strong id="totalCards">0</strong>
+        </div>
+
+        <div class="stat">
+            <small>Credito disponibile totale</small>
+            <strong id="totalBalance">€ 0,00</strong>
+        </div>
+
+    </div>
+
+    <div class="panel">
+        <h2>Nuova Gift Card</h2>
+
+        <input id="newOwner"
+            placeholder="Nome proprietario">
+
+        <input id="newBalance"
+            type="number" min="0" max="10000"
+            step="0.01" placeholder="Credito iniziale (€)">
+
+        <button onclick="createCard()">CREA GIFT CARD</button>
+
+        <div id="newCardResult"></div>
+    </div>
+
+    <div class="panel">
+        <h2>Registra transazione</h2>
+
+        <select id="transactionCard"></select>
+
+        <select id="transactionType">
+            <option value="spend">Spesa</option>
+            <option value="recharge">Ricarica</option>
+        </select>
+
+        <input id="transactionAmount"
+            type="number" min="0.01"
+            step="0.01" placeholder="Importo (€)">
+
+        <input id="transactionDescription"
+            placeholder="Descrizione (es. Pranzo, acquisto...)">
+
+        <button onclick="addTransaction()">REGISTRA OPERAZIONE</button>
+
+        <p id="transactionMessage"></p>
+    </div>
+
+    <div class="panel">
+        <h2>Gift Card registrate</h2>
+
+        <div style="overflow-x:auto">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Codice</th>
+                        <th>Proprietario</th>
+                        <th>Credito</th>
+                        <th>Stato</th>
+                        <th>Azioni</th>
+                    </tr>
+                </thead>
+
+                <tbody id="cardsTable"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <button class="danger" onclick="logout()">ESCI</button>
+
+</div>
+
+<!-- MODALE QR -->
+
+<div id="qrModal" class="container hidden">
+    <div class="panel center">
+        <h2>Gift Card creata</h2>
+        <div id="qr"></div>
+        <p id="qrCodeText"></p>
+        <button onclick="window.print()">STAMPA</button>
+        <button class="secondary" onclick="closeQR()">CHIUDI</button>
+    </div>
+</div>
 
 <footer>
-    Gastronomia di Como
+    Gastronomia di Como · Gift Card
 </footer>
+
+<script>
+
+// =====================================
+// CONFIGURAZIONE SUPABASE
+// =====================================
+
+const SUPABASE_URL = "https://ziuzogpidpwqvdczioti.supabase.co";
+
+const SUPABASE_KEY = "sb_publishable_aTrJQ5h6AgjCrjBGqmKtKA_qkBzkkib";
+
+const db = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_KEY
+);
+
+// =====================================
+// UTILITÀ
+// =====================================
+
+function euro(value) {
+    return Number(value).toLocaleString('it-IT',{
+        style:'currency',
+        currency:'EUR'
+    });
+}
+
+function dateFormat(value) {
+    return new Date(value).toLocaleString('it-IT');
+}
+
+function show(id) {
+    document.getElementById(id).classList.remove('hidden');
+}
+
+function hide(id) {
+    document.getElementById(id).classList.add('hidden');
+}
+
+// =====================================
+// INIZIALIZZAZIONE
+// =====================================
+
+async function initialize() {
+
+    const params = new URLSearchParams(location.search);
+    const token = params.get('card');
+
+    if(token) {
+        hide('login');
+        hide('dashboard');
+        await loadCustomer(token);
+        return;
+    }
+
+    const {data:{session}} = await db.auth.getSession();
+
+    if(session) {
+        hide('login');
+        await loadDashboard();
+    } else {
+        show('login');
+    }
+}
+
+// =====================================
+// LOGIN
+// =====================================
+
+document.getElementById('loginForm')
+.addEventListener('submit',async function(e) {
+
+    e.preventDefault();
+
+    const email = document.getElementById('email').value;
+    const password = document.getElementById('password').value;
+
+    const {error} = await db.auth.signInWithPassword({
+        email,password
+    });
+
+    if(error) {
+        document.getElementById('loginMessage').textContent =
+            'Errore: credenziali non valide.';
+        return;
+    }
+
+    hide('login');
+    await loadDashboard();
+});
+
+// =====================================
+// LOGOUT
+// =====================================
+
+async function logout() {
+
+    await db.auth.signOut();
+
+    hide('dashboard');
+    show('login');
+}
+
+// =====================================
+// DASHBOARD
+// =====================================
+
+async function loadDashboard() {
+
+    const {data:{session}} = await db.auth.getSession();
+
+    if(!session) {
+        show('login');
+        return;
+    }
+
+    const {data,error} = await db.rpc('admin_list_gift_cards');
+
+    if(error) {
+        alert('Errore caricamento: '+error.message);
+        return;
+    }
+
+    show('dashboard');
+
+    const cards = data || [];
+
+    document.getElementById('totalCards').textContent =
+        cards.length;
+
+    const total = cards.reduce(
+        (sum,c)=>sum+Number(c.balance),0
+    );
+
+    document.getElementById('totalBalance').textContent =
+        euro(total);
+
+    const table = document.getElementById('cardsTable');
+    const select = document.getElementById('transactionCard');
+
+    table.innerHTML = '';
+    select.innerHTML = '';
+
+    cards.forEach(card=>{
+
+        const row = document.createElement('tr');
+
+        const values = [
+            card.code,
+            card.owner,
+            euro(card.balance),
+            card.status
+        ];
+
+        values.forEach(value=>{
+            const td = document.createElement('td');
+            td.textContent = value ?? '';
+            row.appendChild(td);
+        });
+
+        const action = document.createElement('td');
+        action.className = 'actions';
+
+        const history = document.createElement('button');
+        history.textContent = 'Storico';
+        history.onclick = ()=>showHistory(card.id);
+
+        const qr = document.createElement('button');
+        qr.textContent = 'QR';
+        qr.className = 'secondary';
+        qr.onclick = ()=>showExistingQR(card);
+
+        const block = document.createElement('button');
+        block.textContent = 'Blocca';
+        block.className = 'danger';
+        block.disabled = card.status !== 'active';
+        block.onclick = ()=>blockCard(card.id);
+
+        action.append(history,qr,block);
+        row.appendChild(action);
+        table.appendChild(row);
+
+        if(card.status === 'active') {
+            const option = document.createElement('option');
+            option.value = card.id;
+            option.textContent = card.code+' - '+card.owner;
+            select.appendChild(option);
+        }
+    });
+}
+
+// =====================================
+// CREAZIONE GIFT CARD
+// =====================================
+
+async function createCard() {
+
+    const owner = document.getElementById('newOwner').value.trim();
+    const balance = Number(document.getElementById('newBalance').value);
+
+    if(!owner || !Number.isFinite(balance) || balance < 0 || balance > 10000) {
+        alert('Inserisci un nome e un importo valido.');
+        return;
+    }
+
+    const {data,error} = await db.rpc('create_gift_card',{
+        p_owner_name:owner,
+        p_initial_balance:balance
+    });
+
+    if(error) {
+        alert(error.message);
+        return;
+    }
+
+    document.getElementById('newOwner').value='';
+    document.getElementById('newBalance').value='';
+
+    showQR(data);
+
+    await loadDashboard();
+}
+
+// =====================================
+// QR CODE
+// =====================================
+
+function showQR(card) {
+
+    hide('dashboard');
+    show('qrModal');
+
+    document.getElementById('qr').innerHTML='';
+
+    const url = location.origin + location.pathname +
+        '?card=' + encodeURIComponent(card.token);
+
+    new QRCode(document.getElementById('qr'),{
+        text:url,
+        width:220,
+        height:220
+    });
+
+    document.getElementById('qrCodeText').textContent =
+        card.code+' - '+card.owner;
+}
+
+async function showExistingQR(card) {
+
+    alert(
+        'Per ragioni di sicurezza il token QR viene mostrato solo al momento della creazione. '+
+        'Se non hai conservato il QR, dovremo implementare la rigenerazione sicura.'
+    );
+}
+
+function closeQR() {
+    hide('qrModal');
+    show('dashboard');
+}
+
+// =====================================
+// TRANSAZIONI
+// =====================================
+
+async function addTransaction() {
+
+    const card = document.getElementById('transactionCard').value;
+    const type = document.getElementById('transactionType').value;
+    const amount = Number(document.getElementById('transactionAmount').value);
+    const description = document.getElementById('transactionDescription').value;
+
+    if(!card || !Number.isFinite(amount) || amount<=0) {
+        alert('Controlla carta e importo.');
+        return;
+    }
+
+    const {data,error} = await db.rpc(
+        'add_gift_card_transaction',{
+            p_card_id:card,
+            p_type:type,
+            p_amount:amount,
+            p_description:description
+        }
+    );
+
+    if(error) {
+        alert(error.message);
+        return;
+    }
+
+    document.getElementById('transactionAmount').value='';
+    document.getElementById('transactionDescription').value='';
+
+    document.getElementById('transactionMessage').textContent =
+        'Operazione registrata. Nuovo saldo: '+euro(data.new_balance);
+
+    await loadDashboard();
+}
+
+// =====================================
+// STORICO
+// =====================================
+
+async function showHistory(id) {
+
+    const {data,error} = await db.rpc('admin_card_history',{
+        p_card_id:id
+    });
+
+    if(error) {
+        alert(error.message);
+        return;
+    }
+
+    let text = 'STORICO TRANSAZIONI\n\n';
+
+    data.forEach(item=>{
+
+        text +=
+            dateFormat(item.date)+'\n'+
+            (item.type==='spend'?'Spesa':'Ricarica')+
+            ' - '+euro(item.amount)+'\n'+
+            (item.description || '')+'\n\n';
+    });
+
+    alert(text || 'Nessuna transazione.');
+}
+
+// =====================================
+// BLOCCO CARTA
+// =====================================
+
+async function blockCard(id) {
+
+    if(!confirm('Vuoi bloccare questa Gift Card?')) return;
+
+    const {error} = await db.rpc('admin_block_gift_card',{
+        p_card_id:id
+    });
+
+    if(error) {
+        alert(error.message);
+        return;
+    }
+
+    await loadDashboard();
+}
+
+// =====================================
+// PAGINA CLIENTE
+// =====================================
+
+async function loadCustomer(token) {
+
+    show('customer');
+
+    const {data,error} = await db.rpc('check_gift_card',{
+        qr_token:token
+    });
+
+    if(error || !data || data.error) {
+        document.getElementById('customer').innerHTML =
+            '<div class="panel center"><h2>Gift Card non trovata</h2></div>';
+        return;
+    }
+
+    document.getElementById('customerCode').textContent =
+        'Carta '+data.code;
+
+    document.getElementById('customerOwner').textContent =
+        'Intestata a '+data.owner;
+
+    document.getElementById('customerBalance').textContent =
+        euro(data.balance);
+
+    const history = document.getElementById('customerHistory');
+
+    history.innerHTML='';
+
+    data.transactions.forEach(item=>{
+
+        const movement = document.createElement('div');
+        movement.className='movement';
+
+        const left = document.createElement('span');
+
+        left.textContent =
+            (item.type==='spend'?'Spesa':'Ricarica')+
+            ' · '+(item.description || '');
+
+        const right = document.createElement('strong');
+
+        right.className =
+            item.type==='spend'?'negative':'positive';
+
+        right.textContent =
+            (item.type==='spend'?'-':'+')+euro(item.amount);
+
+        movement.append(left,right);
+
+        history.appendChild(movement);
+    });
+}
+
+// =====================================
+// AVVIO
+// =====================================
+
+initialize();
+
+</script>
 
 </body>
 </html>
